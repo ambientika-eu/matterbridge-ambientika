@@ -85,8 +85,17 @@ A unit the cloud has no current status of is shown as not reachable after three 
 
 Support: info@ambientika.eu, or an [issue](https://github.com/ambientika-eu/matterbridge-ambientika/issues).
 
+## Floor plan with live airflow
+
+[![Ambientika web app: the air moving through your own floor plan](https://app.ambientika.it/static/mk/webapp-hero-en-v195.jpg)](https://app.ambientika.it/demo?lang=en)
+
+Matter knows a fan and its sensors, not where the air goes. The free [Ambientika web app](https://app.ambientika.it) shows the units on your own floor plan, with the air moving between them in the rhythm of heat recovery, and the NeuraCell-X cockpit for radon and dew point. It signs in with the same Ambientika account.
+
+No units yet? Try the [demo](https://app.ambientika.it/demo?lang=en), or watch the air move through your own floor plan in the [ventilation planner](https://app.ambientika.it/planer?lang=en) – both without sign-up.
+
 ## Related
 
+- [Ambientika web app](https://app.ambientika.it) – floor plan with airflow, scenes, history, NeuraCell-X
 - [ioBroker adapter](https://github.com/ambientika-eu/ioBroker.ambientika)
 - [Home Assistant integration](https://github.com/ambientika-eu/HomeAssistant-integration-for-Ambientika)
 - [Ambientika MQTT Bridge](https://github.com/ambientika-eu/ambientika-mqtt-bridge)
