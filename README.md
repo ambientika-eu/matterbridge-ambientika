@@ -91,7 +91,7 @@ Support: info@ambientika.eu, or an [issue](https://github.com/ambientika-eu/matt
 
 The plugin signs in to the Ambientika cloud, as described under [Supported devices](#supported-devices). A mode without the cloud does not exist here.
 
-For power users who want to be independent of our servers there is the [Ambientika Local App](https://github.com/ambientika-eu/ambientika-local-app): in its local mode the units talk directly to your home server, entirely without the cloud. Without the cloud it works with Home Assistant, Apple Home ([homebridge-ambientika](https://github.com/ambientika-eu/ambientika-mqtt-bridge/tree/main/homebridge-plugin)), ioBroker, Node-RED and Loxone.
+For power users who want to be independent of our servers there is the [Ambientika Local App](https://github.com/ambientika-eu/ambientika-local-app): in its local mode the units talk directly to your home server, entirely without the cloud. Without the cloud it works with Home Assistant, Apple Home ([homebridge-ambientika](https://github.com/ambientika-eu/ambientika-mqtt-bridge/tree/main/homebridge-plugin)), Homey, Homematic IP, ioBroker, Node-RED, Loxone, openHAB and KNX.
 
 ## Floor plan with live airflow
 

@@ -27,7 +27,7 @@ Vtičnik za [Matterbridge](https://github.com/Luligu/matterbridge) za decentraln
 
 Naprave se berejo in upravljajo prek oblaka Ambientika, z istim računom kot aplikacija Ambientika. Potrebujejo svojo povezavo Wi-Fi, potrebna je tudi internetna povezava. Delovanje brez oblaka tukaj ni mogoče.
 
-Za napredne uporabnike, ki želijo biti neodvisni od naših strežnikov, je na voljo [Ambientika Local App](https://github.com/ambientika-eu/ambientika-local-app): v lokalnem načinu naprave komunicirajo neposredno z vašim domačim strežnikom, povsem brez oblaka. Brez oblaka deluje s Home Assistantom, Apple Home ([homebridge-ambientika](https://github.com/ambientika-eu/ambientika-mqtt-bridge/tree/main/homebridge-plugin)), ioBrokerjem, Node-RED in Loxone.
+Za napredne uporabnike, ki želijo biti neodvisni od naših strežnikov, je na voljo [Ambientika Local App](https://github.com/ambientika-eu/ambientika-local-app): v lokalnem načinu naprave komunicirajo neposredno z vašim domačim strežnikom, povsem brez oblaka. Brez oblaka deluje s Home Assistantom, Apple Home ([homebridge-ambientika](https://github.com/ambientika-eu/ambientika-mqtt-bridge/tree/main/homebridge-plugin)), Homey, Homematic IP, ioBrokerjem, Node-RED, Loxone, openHAB in KNX.
 
 ## Več
 

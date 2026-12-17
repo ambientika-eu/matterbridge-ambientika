@@ -27,7 +27,7 @@ Plugin per [Matterbridge](https://github.com/Luligu/matterbridge) per le unità 
 
 Le unità vengono lette e comandate tramite il cloud Ambientika, con lo stesso account dell'app Ambientika. Hanno bisogno della loro connessione Wi-Fi ed è necessaria una connessione a Internet. Non esiste un funzionamento senza cloud.
 
-Per gli utenti esperti che vogliono essere indipendenti dai nostri server c'è la [Ambientika Local App](https://github.com/ambientika-eu/ambientika-local-app): nella sua modalità locale le unità comunicano direttamente con il vostro server di casa, completamente senza cloud. Senza cloud funziona con Home Assistant, Apple Home ([homebridge-ambientika](https://github.com/ambientika-eu/ambientika-mqtt-bridge/tree/main/homebridge-plugin)), ioBroker, Node-RED e Loxone.
+Per gli utenti esperti che vogliono essere indipendenti dai nostri server c'è la [Ambientika Local App](https://github.com/ambientika-eu/ambientika-local-app): nella sua modalità locale le unità comunicano direttamente con il vostro server di casa, completamente senza cloud. Senza cloud funziona con Home Assistant, Apple Home ([homebridge-ambientika](https://github.com/ambientika-eu/ambientika-mqtt-bridge/tree/main/homebridge-plugin)), Homey, Homematic IP, ioBroker, Node-RED, Loxone, openHAB e KNX.
 
 ## Altro
 
