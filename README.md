@@ -1,3 +1,5 @@
+🌐 **EN** · [DE](https://github.com/ambientika-eu/matterbridge-ambientika/blob/main/README.de.md) · [IT](https://github.com/ambientika-eu/matterbridge-ambientika/blob/main/README.it.md) · [FR](https://github.com/ambientika-eu/matterbridge-ambientika/blob/main/README.fr.md) · [ES](https://github.com/ambientika-eu/matterbridge-ambientika/blob/main/README.es.md) · [NL](https://github.com/ambientika-eu/matterbridge-ambientika/blob/main/README.nl.md) · [PL](https://github.com/ambientika-eu/matterbridge-ambientika/blob/main/README.pl.md) · [PT](https://github.com/ambientika-eu/matterbridge-ambientika/blob/main/README.pt.md) · [SV](https://github.com/ambientika-eu/matterbridge-ambientika/blob/main/README.sv.md) · [DA](https://github.com/ambientika-eu/matterbridge-ambientika/blob/main/README.da.md) · [CS](https://github.com/ambientika-eu/matterbridge-ambientika/blob/main/README.cs.md) · [SL](https://github.com/ambientika-eu/matterbridge-ambientika/blob/main/README.sl.md)
+
 # matterbridge-ambientika
 
 [![npm version](https://img.shields.io/npm/v/matterbridge-ambientika.svg)](https://www.npmjs.com/package/matterbridge-ambientika)
@@ -84,6 +86,12 @@ A unit the cloud has no current status of is shown as not reachable after three 
 - **A Slave does not change its mode:** coupled units are set at the Master of their zone.
 
 Support: info@ambientika.eu, or an [issue](https://github.com/ambientika-eu/matterbridge-ambientika/issues).
+
+## With or without the cloud
+
+The plugin signs in to the Ambientika cloud, as described under [Supported devices](#supported-devices). A mode without the cloud does not exist here.
+
+For power users who want to be independent of our servers there is the [Ambientika Local App](https://github.com/ambientika-eu/ambientika-local-app): in its local mode the units talk directly to your home server, entirely without the cloud. Without the cloud it works with Home Assistant, Apple Home ([homebridge-ambientika](https://github.com/ambientika-eu/ambientika-mqtt-bridge/tree/main/homebridge-plugin)), ioBroker, Node-RED and Loxone.
 
 ## Floor plan with live airflow
 
