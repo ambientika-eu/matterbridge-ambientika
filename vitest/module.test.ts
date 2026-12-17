@@ -31,6 +31,8 @@ import {
 import { AmbientikaCloud, cleanHost, CloudError } from '../src/cloud.js';
 import { Measurements } from '../src/logic.js';
 import initializePlugin, { AmbientikaPlatform, type AmbientikaPlatformConfig, fanOf, TIMING } from '../src/module.js';
+import { AmbientikaMqtt, MQTT_TIMING, parseBroker } from '../src/mqtt.js';
+import fakeBroker from './fake-broker.cjs';
 import fakeCloud from './fake-cloud.cjs';
 
 // Short times, so that outages and retries can be watched in seconds.
@@ -53,6 +55,38 @@ const WOHN = 'A0B1C2D3E401'; // Slave zone 0
 const ELTERN = 'A0B1C2D3E404'; // Master zone 1
 
 await setupTest(NAME, false);
+
+MQTT_TIMING.settleMs = 120;
+
+const brokerState = (more: Record<string, unknown> = {}): Record<string, unknown> => ({
+  operating_mode: 'Smart',
+  fan_speed: 'Medium',
+  humidity_level: 'Normal',
+  light_sensor_level: 'Low',
+  temperature: 21,
+  humidity: 55,
+  air_quality: 'Good',
+  humidity_alarm: false,
+  filters_status: 'Good',
+  night_alarm: false,
+  device_role: 'Master',
+  last_operating_mode: 'Night',
+  zone_index: 0,
+  ...more,
+});
+
+/** A broker with what a bridge keeps on it: a Master and a Slave of one zone. */
+async function bridgeOnBroker(options: Record<string, unknown> = {}): Promise<any> {
+  const broker: any = new fakeBroker.FakeBroker(options);
+  await broker.listen();
+  broker.publish('ambientika/bridge/availability', 'online');
+  broker.publish(`homeassistant/button/${FLUR}_reset_filter/config`, { device: { identifiers: [FLUR], name: 'Flur' } });
+  broker.publish(`ambientika/${FLUR}/state`, brokerState());
+  broker.publish(`ambientika/${FLUR}/availability`, 'online');
+  broker.publish(`ambientika/${WOHN}/state`, brokerState({ device_role: 'SlaveOppositeMaster', temperature: 19 }));
+  broker.publish(`ambientika/${WOHN}/availability`, 'online');
+  return broker;
+}
 
 describe('matterbridge-ambientika', () => {
   let matterbridge: PlatformMatterbridge;
@@ -424,6 +458,41 @@ describe('matterbridge-ambientika', () => {
     expect(JSON.stringify(cloud.counts)).toBe(calls);
   });
 
+  it('without the cloud: exposes the units of an MQTT broker and sends what a controller sets to it', async () => {
+    const broker: any = await bridgeOnBroker();
+    try {
+      cloud.clear();
+      await start({ broker: `127.0.0.1:${broker.port}`, username: '', password: '' });
+      await expect.poll(() => platform.units.get(FLUR)?.reachable === true && reachable(FLUR) === true).toBe(true);
+      expect(platform.units.size).toBe(2);
+      expect(dev(FLUR).deviceName).toBe('Flur');
+      expect(fanMode(FLUR)).toBe(FanControl.FanMode.Auto);
+      expect(dev(FLUR).getChildEndpointById('Temperature')?.getAttribute(TemperatureMeasurement, 'measuredValue')).toBe(2100);
+      expect(logged(LogLevel.INFO, /Connecting to the MQTT broker mqtt:\/\/127\.0\.0\.1/)).toBe(1);
+      expect(logged(LogLevel.NOTICE, /Connected to the MQTT broker, 2 units/)).toBe(1);
+
+      await controllerSetsFan(FLUR, FanControl.FanMode.Low);
+      const sets = (): string[] => broker.received.filter((m: any) => m.topic.includes('/set/')).map((m: any) => `${m.topic.split('/').slice(2).join('/')}=${m.payload}`);
+      await expect.poll(() => sets().length).toBe(2);
+      expect(sets()).toEqual(['set/operating_mode=ManualHeatRecovery', 'set/fan_speed=Low']);
+      // the bridge reports what the unit does now
+      broker.publish(`ambientika/${FLUR}/state`, brokerState({ operating_mode: 'ManualHeatRecovery', fan_speed: 'Low', temperature: 22.5 }));
+      await expect.poll(() => dev(FLUR).getChildEndpointById('Temperature')?.getAttribute(TemperatureMeasurement, 'measuredValue')).toBe(2250);
+      expect(fanMode(FLUR)).toBe(FanControl.FanMode.Low);
+
+      // the bridge reports the unit offline: not reachable in Matter, and reachable again
+      broker.publish(`ambientika/${FLUR}/availability`, 'offline');
+      await expect.poll(() => reachable(FLUR), { timeout: 10000 }).toBe(false);
+      broker.publish(`ambientika/${FLUR}/availability`, 'online');
+      await expect.poll(() => reachable(FLUR), { timeout: 10000 }).toBe(true);
+      expect(cloud.log).toEqual([]);
+      expect(logged(LogLevel.ERROR, /./)).toBe(0);
+    } finally {
+      await stop();
+      await broker.close();
+    }
+  });
+
   it('has the units of the last run at once after a restart, also while the cloud is away', async () => {
     await start();
     await expect.poll(allReachable).toBe(true);
@@ -479,6 +548,72 @@ describe('matterbridge-ambientika', () => {
       }
     } finally {
       TIMING.pollMinS = saved;
+    }
+  });
+});
+
+describe('client for an MQTT broker', () => {
+  it('reads the address of a broker', () => {
+    expect(parseBroker('192.168.1.10')).toEqual({ host: '192.168.1.10', port: 1883, secure: false, label: 'mqtt://192.168.1.10:1883' });
+    expect(parseBroker(' mqtts://haus@nas.local/ ')).toEqual({ host: 'nas.local', port: 8883, secure: true, label: 'mqtts://nas.local:8883', username: 'haus' });
+    expect(parseBroker('[fe80::1]:1884')?.port).toBe(1884);
+    for (const bad of ['', 'http://x', 'host:0', 'host:70000', 'a b', 'mqtt://@host', null, 7]) expect(parseBroker(bad)).toBeNull();
+  });
+
+  it('lists the units, follows the bridge, and says when a unit is offline', async () => {
+    const broker = await bridgeOnBroker({ chunked: true });
+    const c = new AmbientikaMqtt({ broker: `127.0.0.1:${broker.port}`, timeoutS: 2 });
+    try {
+      MQTT_TIMING.settleMs = 500;
+      expect(await c.units()).toEqual([
+        { serial: WOHN, name: '', role: 'SlaveOppositeMaster', zone: 0, type: '', room: '', house: '', houseId: 'mqtt' },
+        { serial: FLUR, name: 'Flur', role: 'Master', zone: 0, type: '', room: 'Flur', house: '', houseId: 'mqtt' },
+      ]);
+      expect((await c.status(FLUR)).temperature).toBe(21);
+      broker.publish(`ambientika/${WOHN}/availability`, 'offline');
+      const statusOf = async (serial: string): Promise<unknown> => {
+        try {
+          await c.status(serial);
+          return 'ok';
+        } catch (e) {
+          return e instanceof CloudError ? e.status : 'other';
+        }
+      };
+      await expect.poll(async () => statusOf(WOHN)).toBe(404);
+      await expect(c.status('FFFFFFFFFFFF')).rejects.toThrow('no status of this unit');
+      broker.dropClients();
+      broker.publish(`ambientika/${FLUR}/state`, brokerState({ temperature: 18 }));
+      await expect.poll(async () => (await c.status(FLUR)).temperature).toBe(18);
+      expect(broker.connects).toBe(2);
+    } finally {
+      MQTT_TIMING.settleMs = 120;
+      c.close();
+      await broker.close();
+    }
+  });
+
+  it('sends only what changes, and accepts or reports the login of the broker', async () => {
+    const broker = await bridgeOnBroker({ username: 'haus', password: 'geheim' });
+    const c = new AmbientikaMqtt({ broker: `mqtt://haus@127.0.0.1:${broker.port}`, password: 'geheim', timeoutS: 2 });
+    const wrong = new AmbientikaMqtt({ broker: `127.0.0.1:${broker.port}`, username: 'haus', password: 'falsch', timeoutS: 2 });
+    const sets = (): string[] => broker.received.filter((m: any) => m.topic.includes('/set/')).map((m: any) => `${m.topic.split('/').pop()}=${m.payload}`);
+    try {
+      await c.changeMode(FLUR, { operatingMode: 'Night', fanSpeed: 'Medium', humidityLevel: 'Normal', lightSensorLevel: 'Low' });
+      await expect.poll(() => sets()).toEqual(['operating_mode=Night']);
+      await c.changeMode(FLUR, { operatingMode: 'Night', fanSpeed: 'High', humidityLevel: 'Dry', lightSensorLevel: 'NotAvailable' });
+      await expect.poll(() => sets()).toEqual(['operating_mode=Night', 'fan_speed=High', 'humidity_level=Dry']);
+      // the same again: the mode is sent, so a command is never swallowed
+      await c.changeMode(FLUR, { operatingMode: 'Night', fanSpeed: 'High', humidityLevel: 'Dry' });
+      await expect.poll(() => sets().length).toBe(4);
+      expect(sets()[3]).toBe('operating_mode=Night');
+      await expect(c.changeMode(FLUR, { operatingMode: 'Boost', fanSpeed: 'High', humidityLevel: 'Dry' })).rejects.toThrow('cannot be sent');
+      await expect(wrong.signIn()).rejects.toMatchObject({ kind: 'auth' });
+      const nobody = new AmbientikaMqtt({ broker: 'http://x' });
+      await expect(nobody.signIn()).rejects.toMatchObject({ kind: 'format' });
+    } finally {
+      c.close();
+      wrong.close();
+      await broker.close();
     }
   });
 });

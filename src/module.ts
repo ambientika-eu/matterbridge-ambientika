@@ -38,6 +38,7 @@ import {
   type UnitStatus,
 } from './cloud.js';
 import { Measurements } from './logic.js';
+import { AmbientikaMqtt } from './mqtt.js';
 
 export type AmbientikaPlatformConfig = BasePlatformConfig & {
   username?: string;
@@ -45,6 +46,10 @@ export type AmbientikaPlatformConfig = BasePlatformConfig & {
   pollInterval?: number;
   operatingModeSelect?: boolean;
   host?: string;
+  /** address of an MQTT broker: the units are read from it, not from the cloud */
+  broker?: string;
+  brokerUsername?: string;
+  brokerPassword?: string;
   whiteList?: string[];
   blackList?: string[];
 };
@@ -184,7 +189,9 @@ export default function initializePlugin(matterbridge: PlatformMatterbridge, log
 
 export class AmbientikaPlatform extends MatterbridgeDynamicPlatform {
   declare config: AmbientikaPlatformConfig;
-  private cloud?: AmbientikaCloud;
+  private cloud?: AmbientikaCloud | AmbientikaMqtt;
+  /** the units come from an MQTT broker (Ambientika Local App or MQTT Bridge), not from the cloud */
+  private viaMqtt = false;
   readonly units = new Map<string, UnitState>();
   private timer?: NodeJS.Timeout;
   private readonly timers = new Set<NodeJS.Timeout>();
@@ -226,6 +233,14 @@ export class AmbientikaPlatform extends MatterbridgeDynamicPlatform {
       if (typeof unit?.serial === 'string' && unit.serial !== '') await this.addUnit(unit);
     }
 
+    const broker = (this.config.broker ?? '').trim();
+    if (broker !== '') {
+      this.viaMqtt = true;
+      this.cloud = new AmbientikaMqtt({ broker, username: (this.config.brokerUsername ?? '').trim(), password: this.config.brokerPassword ?? '', timeoutS: TIMING.requestS });
+      this.log.info(`Connecting to the MQTT broker ${this.cloud.host}, reading the units every ${this.intervalS} seconds`);
+      await this.connect();
+      return;
+    }
     const username = (this.config.username ?? '').trim();
     const password = this.config.password ?? '';
     if (username === '' || password === '') {
@@ -368,7 +383,7 @@ export class AmbientikaPlatform extends MatterbridgeDynamicPlatform {
     this.retryS = TIMING.retryFirstS;
     this.rejectedS = TIMING.retryRejectedFirstS;
     this.signedIn = true;
-    this.log.notice(`Signed in to the Ambientika cloud, ${this.units.size} unit${this.units.size === 1 ? '' : 's'}`);
+    this.log.notice(`${this.viaMqtt ? 'Connected to the MQTT broker' : 'Signed in to the Ambientika cloud'}, ${this.units.size} unit${this.units.size === 1 ? '' : 's'}`);
     await this.poll();
   }
 
@@ -386,10 +401,10 @@ export class AmbientikaPlatform extends MatterbridgeDynamicPlatform {
     if (rejected) this.rejectedS = Math.min(TIMING.retryRejectedS, this.rejectedS * 2);
     if (rejected) {
       this.log.error(
-        `${message}. Please check them in the settings of the plugin (the same as in the Ambientika app). Next try in ${wait < 120 ? `${Math.round(wait)} seconds` : `${Math.round(wait / 60)} minutes`}.`,
+        `${message}. Please check them in the settings of the plugin (${this.viaMqtt ? 'user name and password of the broker' : 'the same as in the Ambientika app'}). Next try in ${wait < 120 ? `${Math.round(wait)} seconds` : `${Math.round(wait / 60)} minutes`}.`,
       );
     } else if (this.signedIn || this.retryS === TIMING.retryFirstS) {
-      this.log.warn(`Ambientika cloud: ${message}. Trying again, first in ${wait} seconds.`);
+      this.log.warn(`${this.viaMqtt ? 'MQTT broker' : 'Ambientika cloud'}: ${message}. Trying again, first in ${wait} seconds.`);
     } else {
       this.log.debug(`Ambientika cloud: ${message}. Next try in ${wait} seconds.`);
     }

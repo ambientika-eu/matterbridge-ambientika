@@ -11,6 +11,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "ignorePatterns": [
+    "vitest/fake-broker.cjs",
     "vitest/fake-cloud.cjs",
     "vitest/ipv6-shim.mjs",
     "**/.cache/**",

@@ -89,9 +89,9 @@ Support: info@ambientika.eu, or an [issue](https://github.com/ambientika-eu/matt
 
 ## With or without the cloud
 
-The plugin signs in to the Ambientika cloud, as described under [Supported devices](#supported-devices). A mode without the cloud does not exist here.
+The plugin signs in to the Ambientika cloud, as described under [Supported devices](#supported-devices). Since version 1.2.0 the plugin also works without the cloud: in the settings of the plugin, enter the address of your MQTT broker under "Without the cloud: MQTT broker", for example `192.168.1.10`. The plugin then reads and controls the units through that broker; e-mail address and password are not needed.
 
-For power users who want to be independent of our servers there is the [Ambientika Local App](https://github.com/ambientika-eu/ambientika-local-app): in its local mode the units talk directly to your home server, entirely without the cloud. Without the cloud it works with Home Assistant, Apple Home ([homebridge-ambientika](https://github.com/ambientika-eu/ambientika-mqtt-bridge/tree/main/homebridge-plugin)), Homey, Homematic IP, ioBroker, Node-RED, Loxone, openHAB and KNX.
+For power users who want to be independent of our servers there is the [Ambientika Local App](https://github.com/ambientika-eu/ambientika-local-app): in its local mode the units talk directly to your home server, entirely without the cloud. Set `HA_DISCOVERY_PROFILE=addon` in the Local App for this. Without the cloud it works with Home Assistant, Apple Home ([homebridge-ambientika](https://github.com/ambientika-eu/ambientika-mqtt-bridge/tree/main/homebridge-plugin)), Matter (Google Home, Amazon Alexa, SmartThings), Homey, Homematic IP, ioBroker, Node-RED, Loxone, openHAB and KNX.
 
 ## Floor plan with live airflow
 

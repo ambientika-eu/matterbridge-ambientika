@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.2.0] - 2026-12-17
+
+### Added
+
+- Without the cloud, for power users: the plugin can read and control the units through an MQTT broker instead of the Ambientika cloud - the broker of the [Ambientika Local App](https://github.com/ambientika-eu/ambientika-local-app) in local mode (`HA_DISCOVERY_PROFILE=addon`) or of the Ambientika MQTT Bridge. Set in the settings of the plugin: "Without the cloud: MQTT broker", optionally the user name and password of the broker. E-mail address and password of the Ambientika app are then not needed.
+- The client for the broker is written with the net and tls modules of Node.js only (MQTT 3.1.1), so the plugin stays free of further packages.
+
 ## [1.1.0] - 2026-11-25
 
 ### Changed

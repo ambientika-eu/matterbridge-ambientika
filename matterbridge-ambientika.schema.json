@@ -42,6 +42,22 @@
       "type": "boolean",
       "default": true
     },
+    "broker": {
+      "title": "Without the cloud: MQTT broker",
+      "description": "For power users. Address of the MQTT broker of the Ambientika Local App or of the Ambientika MQTT Bridge, for example 192.168.1.10 or 192.168.1.10:1883. The units are then read from this broker, not from the Ambientika cloud; e-mail address and password above are not needed. Empty = Ambientika cloud.",
+      "type": "string"
+    },
+    "brokerUsername": {
+      "title": "User name of the broker",
+      "description": "Only if the MQTT broker asks for a login.",
+      "type": "string"
+    },
+    "brokerPassword": {
+      "title": "Password of the broker",
+      "description": "Only if the MQTT broker asks for a login.",
+      "type": "string",
+      "ui:widget": "password"
+    },
     "whiteList": {
       "title": "White List",
       "description": "Only the units in the list will be exposed. If the list is empty, all units will be exposed.",
